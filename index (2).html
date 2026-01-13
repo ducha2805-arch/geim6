@@ -1,0 +1,317 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Интерактивная Викторина: Монголы в Казахстане</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&family=Nunito:wght@400;700&display=swap');
+        
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+        }
+        
+        h1, h2, .font-title {
+            font-family: 'Montserrat', sans-serif;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .option-btn {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .option-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        @keyframes bounce-in {
+            0% { transform: scale(0.9); opacity: 0; }
+            70% { transform: scale(1.05); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .animate-bounce-in {
+            animation: bounce-in 0.5s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+    <div id="app" class="max-w-2xl w-full glass-card rounded-3xl shadow-2xl overflow-hidden animate-bounce-in">
+        <!-- Header Section -->
+        <div class="bg-indigo-600 p-8 text-white relative overflow-hidden">
+            <div class="relative z-10">
+                <h1 class="text-3xl font-bold tracking-tight mb-1">Ұлы Моңғол жорығы</h1>
+                <p class="text-indigo-100 opacity-90 font-medium">Монгольское завоевание Казахстана (XIII в.)</p>
+            </div>
+            <!-- Decorative SVG Icon -->
+            <div class="absolute right-[-20px] top-[-20px] opacity-10 rotate-12">
+                <svg width="150" height="150" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 2L4.5 20.29L5.21 21L12 18L18.79 21L19.5 20.29L12 2Z" />
+                </svg>
+            </div>
+        </div>
+
+        <!-- Progress Indicator -->
+        <div class="relative h-2 bg-slate-200">
+            <div id="progress" class="absolute top-0 left-0 h-full bg-yellow-400 transition-all duration-700 ease-out" style="width: 0%"></div>
+        </div>
+
+        <!-- Main Quiz View -->
+        <div id="quiz-view" class="p-8">
+            <div class="flex justify-between items-center mb-8">
+                <div class="px-4 py-1.5 bg-indigo-50 text-indigo-700 rounded-full text-sm font-bold tracking-wide uppercase" id="question-counter">
+                    Вопрос 1 / 10
+                </div>
+                <div class="flex items-center space-x-2 text-slate-500 font-bold">
+                    <span class="text-yellow-500">⭐</span>
+                    <span id="score-val">0</span>
+                </div>
+            </div>
+
+            <div id="question-container">
+                <h2 id="question-text" class="text-2xl font-bold text-slate-800 mb-8 leading-snug">
+                    Загрузка вопроса...
+                </h2>
+                
+                <div id="options" class="grid grid-cols-1 gap-4">
+                    <!-- Buttons will be injected here -->
+                </div>
+            </div>
+
+            <!-- Contextual Feedback (Hidden by default) -->
+            <div id="feedback-panel" class="hidden mt-8 transform transition-all duration-300">
+                <div id="feedback-style" class="p-5 rounded-2xl border-2 mb-4">
+                    <div class="flex items-start">
+                        <div id="feedback-icon" class="text-2xl mr-4"></div>
+                        <div>
+                            <h3 id="feedback-title" class="font-bold text-lg mb-1"></h3>
+                            <p id="fact-content" class="text-slate-600 text-sm leading-relaxed italic"></p>
+                        </div>
+                    </div>
+                </div>
+                <button id="btn-next" class="w-full py-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl font-bold text-lg shadow-lg shadow-indigo-200 transition-all flex items-center justify-center space-x-2">
+                    <span>Далее</span>
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"></path></svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Final Results View (Hidden by default) -->
+        <div id="results-view" class="hidden p-10 text-center animate-bounce-in">
+            <div class="mb-6 inline-block p-6 bg-yellow-50 rounded-full">
+                <span id="final-icon" class="text-7xl">🏆</span>
+            </div>
+            <h2 class="text-4xl font-extrabold text-slate-800 mb-2">Итоги битвы!</h2>
+            <div class="text-6xl font-black text-indigo-600 mb-6">
+                <span id="final-score-val">0</span><span class="text-2xl text-slate-400">/10</span>
+            </div>
+            <p id="final-message" class="text-xl text-slate-600 mb-10 font-medium px-4"></p>
+            
+            <button onclick="location.reload()" class="w-full py-4 border-2 border-indigo-600 text-indigo-600 hover:bg-indigo-50 rounded-2xl font-bold text-lg transition-all">
+                Пройти еще раз
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const QUESTIONS = [
+            {
+                q: "В каком году состоялся курултай, на котором Темучин был провозглашен Чингисханом?",
+                o: ["1204 г.", "1206 г.", "1211 г.", "1219 г."],
+                c: 1,
+                f: "Именно в 1206 году на берегу реки Онон было создано единое Монгольское государство."
+            },
+            {
+                q: "Как назывался свод законов Монгольской империи?",
+                o: ["Шариат", "Яса (Джасак)", "Степная грамота", "Кодекс Хаммурапи"],
+                c: 1,
+                f: "Яса Чингисхана включала как общие законы, так и строгие правила воинской дисциплины."
+            },
+            {
+                q: "Какое событие 1218 года стало роковым поводом для начала войны против Хорезма?",
+                o: ["Отрарская катастрофа", "Битва на Калке", "Осада Туркестана", "Мирный договор"],
+                c: 0,
+                f: "Убийство монгольского каравана в Отраре по приказу Каир-хана привело к масштабному вторжению."
+            },
+            {
+                q: "Кто возглавлял героическую 6-месячную оборону Отрара?",
+                o: ["Мухаммед Хорезмшах", "Каир-хан", "Джалал ад-Дин", "Сартак"],
+                c: 1,
+                f: "Каир-хан сражался до последнего, проявляя невероятное мужество против превосходящих сил."
+            },
+            {
+                q: "В какой регион Казахстана монголы вошли относительно мирно в 1218 году?",
+                o: ["Западный Казахстан", "Семиречье (Жетысу)", "Приаралье", "Алтай"],
+                c: 1,
+                f: "Чингисхан запретил грабить местное население Жетысу, чтобы привлечь их на свою сторону против найманов."
+            },
+            {
+                q: "На сколько частей (улусов) Чингисхан разделил свою империю между сыновьями?",
+                o: ["На 2", "На 4", "На 5", "На 3"],
+                c: 1,
+                f: "Империя была поделена между четырьмя сыновьями: Джучи, Чагатаем, Угэдэем и Тулуем."
+            },
+            {
+                q: "Какому сыну Чингисхана досталась большая часть территории Казахстана (Дешт-и-Кыпчак)?",
+                o: ["Чагатаю", "Джучи", "Угэдэю", "Батыю"],
+                c: 1,
+                f: "Улус Джучи стал основой для будущей Золотой Орды."
+            },
+            {
+                q: "Где располагалась первая ставка (столица) Улуса Джучи?",
+                o: ["Отрар", "Сарай-Бату", "Сыгнак", "Каракорум"],
+                c: 1,
+                f: "Сарай-Бату (Нижняя Волга) стал политическим и торговым центром огромного государства."
+            },
+            {
+                q: "Племена какой части Казахстана наиболее ожесточенно сопротивлялись монголам?",
+                o: ["Семиречья", "Южного Казахстана (присырдарьинские города)", "Восточного Казахстана", "Центрального Казахстана"],
+                c: 1,
+                f: "Города Отрар, Сыгнак и Ашнас героически сопротивлялись, за что были жестоко разрушены."
+            },
+            {
+                q: "Что стало главным последствием завоевания для городской культуры Казахстана?",
+                o: ["Бурный рост городов", "Упадок оседлой жизни и разрушение ирригации", "Развитие архитектуры", "Создание университетов"],
+                c: 1,
+                f: "Многие цветущие города Южного Казахстана навсегда исчезли с лица земли, а земледелие пришло в упадок."
+            }
+        ];
+
+        let state = {
+            currentIdx: 0,
+            score: 0,
+            isAnswered: false
+        };
+
+        const elements = {
+            questionText: document.getElementById('question-text'),
+            options: document.getElementById('options'),
+            counter: document.getElementById('question-counter'),
+            scoreVal: document.getElementById('score-val'),
+            progress: document.getElementById('progress'),
+            feedbackPanel: document.getElementById('feedback-panel'),
+            feedbackStyle: document.getElementById('feedback-style'),
+            feedbackIcon: document.getElementById('feedback-icon'),
+            feedbackTitle: document.getElementById('feedback-title'),
+            factContent: document.getElementById('fact-content'),
+            btnNext: document.getElementById('btn-next'),
+            quizView: document.getElementById('quiz-view'),
+            resultsView: document.getElementById('results-view'),
+            finalScore: document.getElementById('final-score-val'),
+            finalMsg: document.getElementById('final-message'),
+            finalIcon: document.getElementById('final-icon')
+        };
+
+        function renderQuestion() {
+            state.isAnswered = false;
+            const q = QUESTIONS[state.currentIdx];
+            
+            elements.counter.textContent = `Вопрос ${state.currentIdx + 1} / ${QUESTIONS.length}`;
+            elements.questionText.textContent = q.q;
+            elements.progress.style.width = `${(state.currentIdx / QUESTIONS.length) * 100}%`;
+            elements.options.innerHTML = '';
+            elements.feedbackPanel.classList.add('hidden');
+
+            q.o.forEach((option, idx) => {
+                const btn = document.createElement('button');
+                btn.className = "option-btn w-full text-left p-5 rounded-2xl border-2 border-slate-100 bg-white text-slate-700 font-bold hover:border-indigo-400 hover:bg-indigo-50 focus:outline-none";
+                btn.textContent = option;
+                btn.onclick = () => handleAnswer(idx);
+                elements.options.appendChild(btn);
+            });
+        }
+
+        function handleAnswer(idx) {
+            if (state.isAnswered) return;
+            state.isAnswered = true;
+
+            const correctIdx = QUESTIONS[state.currentIdx].c;
+            const buttons = elements.options.querySelectorAll('button');
+            const isCorrect = idx === correctIdx;
+
+            if (isCorrect) {
+                state.score++;
+                elements.scoreVal.textContent = state.score;
+                buttons[idx].classList.replace('border-slate-100', 'border-green-500');
+                buttons[idx].classList.add('bg-green-50', 'text-green-800');
+                
+                showFeedback(true);
+            } else {
+                buttons[idx].classList.replace('border-slate-100', 'border-red-500');
+                buttons[idx].classList.add('bg-red-50', 'text-red-800');
+                buttons[correctIdx].classList.replace('border-slate-100', 'border-green-500');
+                buttons[correctIdx].classList.add('bg-green-50', 'text-green-800');
+                
+                showFeedback(false);
+            }
+
+            // Disable all buttons
+            buttons.forEach(b => b.disabled = true);
+        }
+
+        function showFeedback(correct) {
+            elements.feedbackPanel.classList.remove('hidden');
+            elements.factContent.textContent = QUESTIONS[state.currentIdx].f;
+            
+            if (correct) {
+                elements.feedbackStyle.className = "p-5 rounded-2xl border-2 mb-4 border-green-200 bg-green-50/50";
+                elements.feedbackIcon.textContent = "🎯";
+                elements.feedbackTitle.textContent = "Верно!";
+                elements.feedbackTitle.className = "font-bold text-lg mb-1 text-green-700";
+            } else {
+                elements.feedbackStyle.className = "p-5 rounded-2xl border-2 mb-4 border-red-200 bg-red-50/50";
+                elements.feedbackIcon.textContent = "📖";
+                elements.feedbackTitle.textContent = "Почти угадали...";
+                elements.feedbackTitle.className = "font-bold text-lg mb-1 text-red-700";
+            }
+        }
+
+        elements.btnNext.onclick = () => {
+            state.currentIdx++;
+            if (state.currentIdx < QUESTIONS.length) {
+                renderQuestion();
+            } else {
+                showFinalResults();
+            }
+        };
+
+        function showFinalResults() {
+            elements.quizView.classList.add('hidden');
+            elements.resultsView.classList.remove('hidden');
+            elements.progress.style.width = '100%';
+            elements.finalScore.textContent = state.score;
+
+            let msg = "";
+            let icon = "";
+            
+            if (state.score === 10) {
+                msg = "Великий Хан! Ты безупречно знаешь историю монгольских завоеваний.";
+                icon = "🐎";
+            } else if (state.score >= 8) {
+                msg = "Отличный результат! Ты хорошо ориентируешься в событиях XIII века.";
+                icon = "⚔️";
+            } else if (state.score >= 5) {
+                msg = "Хорошо, но есть пробелы. Повтори тему улусов и Отрарской обороны.";
+                icon = "🏹";
+            } else {
+                msg = "Нужно больше времени уделить учебнику. Начни с главы про Чингисхана.";
+                icon = "📚";
+            }
+
+            elements.finalMsg.textContent = msg;
+            elements.finalIcon.textContent = icon;
+        }
+
+        // Init Quiz
+        renderQuestion();
+    </script>
+</body>
+</html>
